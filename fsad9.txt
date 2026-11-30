@@ -1,0 +1,314 @@
+employee-api – Backend
+employee-client – Frontend
+
+EmployeeManagement
+mkdir employee-api
+cd employee-api
+Create db.json
+
+{
+  "employees": [
+    {
+      "id": 1,
+      "firstName": "John",
+      "lastName": "Doe",
+      "email": "john.doe@example.com"
+    },
+    {
+      "id": 2,
+      "firstName": "Jane",
+      "lastName": "Smith",
+      "email": "jane.smith@example.com"
+    }
+  ]
+}
+
+
+npx json-server --watch db.json --port 5000
+
+cd ..
+npx create-react-app employee-client
+cd employee-client
+npm install axios
+
+
+App.js
+
+import React, { useState, useEffect } from "react";
+import axios from "axios";
+import "./App.css";
+
+const API_URL = "http://localhost:5000/employees";
+
+function App() {
+  const [employees, setEmployees] = useState([]);
+
+  const [formData, setFormData] = useState({
+    firstName: "",
+    lastName: "",
+    email: ""
+  });
+
+  const [editId, setEditId] = useState(null);
+
+  // READ: Fetch employees from the backend
+  const fetchEmployees = async () => {
+    try {
+      const response = await axios.get(API_URL);
+      setEmployees(response.data);
+    } catch (error) {
+      console.error("Error fetching employees:", error);
+      alert("Unable to fetch employees. Check the backend server.");
+    }
+  };
+
+  useEffect(() => {
+    fetchEmployees();
+  }, []);
+
+  // Handle form input changes
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value
+    });
+  };
+
+  // CREATE and UPDATE
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!formData.firstName.trim() ||
+        !formData.lastName.trim() ||
+        !formData.email.trim()) {
+      alert("Please fill all fields");
+      return;
+    }
+
+    try {
+      if (editId !== null) {
+        await axios.put(`${API_URL}/${editId}`, formData);
+        alert("Employee updated successfully!");
+      } else {
+        await axios.post(API_URL, formData);
+        alert("Employee added successfully!");
+      }
+
+      setFormData({
+        firstName: "",
+        lastName: "",
+        email: ""
+      });
+
+      setEditId(null);
+      fetchEmployees();
+
+    } catch (error) {
+      console.error("Error saving employee:", error);
+      alert("Unable to save employee.");
+    }
+  };
+
+  // Load employee details into the form
+  const handleEdit = (employee) => {
+    setFormData({
+      firstName: employee.firstName,
+      lastName: employee.lastName,
+      email: employee.email
+    });
+
+    setEditId(employee.id);
+  };
+
+  // DELETE employee
+  const handleDelete = async (id) => {
+    if (window.confirm("Are you sure you want to delete?")) {
+      try {
+        await axios.delete(`${API_URL}/${id}`);
+        alert("Employee deleted successfully!");
+        fetchEmployees();
+      } catch (error) {
+        console.error("Error deleting employee:", error);
+        alert("Unable to delete employee.");
+      }
+    }
+  };
+
+  // Cancel editing
+  const handleCancel = () => {
+    setFormData({
+      firstName: "",
+      lastName: "",
+      email: ""
+    });
+    setEditId(null);
+  };
+
+  return (
+    <div className="container">
+      <h1>Employee Management System</h1>
+
+      <form onSubmit={handleSubmit}>
+        <input
+          type="text"
+          name="firstName"
+          placeholder="First Name"
+          value={formData.firstName}
+          onChange={handleChange}
+          required
+        />
+
+        <input
+          type="text"
+          name="lastName"
+          placeholder="Last Name"
+          value={formData.lastName}
+          onChange={handleChange}
+          required
+        />
+
+        <input
+          type="email"
+          name="email"
+          placeholder="Email Address"
+          value={formData.email}
+          onChange={handleChange}
+          required
+        />
+
+        <button type="submit">
+          {editId !== null ? "Update Employee" : "Add Employee"}
+        </button>
+
+        {editId !== null && (
+          <button type="button" onClick={handleCancel}>
+            Cancel
+          </button>
+        )}
+      </form>
+
+      <h2>Employee List</h2>
+
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>First Name</th>
+            <th>Last Name</th>
+            <th>Email</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {employees.map((employee) => (
+            <tr key={employee.id}>
+              <td>{employee.id}</td>
+              <td>{employee.firstName}</td>
+              <td>{employee.lastName}</td>
+              <td>{employee.email}</td>
+
+              <td>
+                <button onClick={() => handleEdit(employee)}>
+                  Edit
+                </button>
+
+                <button
+                  onClick={() => handleDelete(employee.id)}
+                >
+                  Delete
+                </button>
+              </td>
+            </tr>
+          ))}
+
+          {employees.length === 0 && (
+            <tr>
+              <td colSpan="5">No employees found</td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export default App;
+
+
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: Arial, sans-serif;
+  background-color: #f4f6f9;
+}
+
+.container {
+  width: 85%;
+  margin: 40px auto;
+  background: white;
+  padding: 25px;
+  border-radius: 10px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+h1 {
+  text-align: center;
+  color: #243b55;
+}
+
+h2 {
+  color: #243b55;
+}
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 30px;
+}
+
+input {
+  flex: 1;
+  min-width: 150px;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+}
+
+button {
+  padding: 10px 15px;
+  background-color: #2878c7;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  margin: 3px;
+}
+
+button:hover {
+  background-color: #155a9c;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  padding: 12px;
+  border: 1px solid #ddd;
+  text-align: left;
+}
+
+th {
+  background-color: #243b55;
+  color: white;
+}
+
+tr:nth-child(even) {
+  background-color: #f2f2f2;
+}
+EmployeeManagement/employee-client
+npm start
